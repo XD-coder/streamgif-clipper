@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "StreamGIF — Livestream Timelapse Capture",
+  "short_name": "StreamGIF",
+  "version": "1.0.1",
+  "description": "Surgically extract timelapse GIFs from YouTube livestreams with watermarks. Zero-click clipboard export.",
+  "permissions": [
+    "activeTab",
+    "tabs",
+    "scripting",
+    "storage",
+    "clipboardWrite"
+  ],
+  "host_permissions": [
+    "*://www.youtube.com/*",
+    "*://youtu.be/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "StreamGIF Capture"
+  },
+  "options_page": "options.html",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://www.youtube.com/*"],
+      "js": ["lib/gif-encoder-browser.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["lib/gif-encoder-browser.js"],
+      "matches": ["*://www.youtube.com/*"]
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  }
+}

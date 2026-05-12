@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StreamGIF</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+    :root {
+      --bg:       #080A0C;
+      --surface:  #0F1215;
+      --border:   #1E2328;
+      --border2:  #2A3038;
+      --accent:   #FF4D00;
+      --accent2:  #FF7340;
+      --dim:      #3A4250;
+      --muted:    #5C6B7A;
+      --text:     #C8D4DE;
+      --bright:   #EEF4FA;
+      --success:  #00E5A0;
+      --mono:     'Space Mono', monospace;
+      --sans:     'DM Sans', system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { width: 380px; }
+    body {
+      width: 380px; background: var(--bg); color: var(--text);
+      font-family: var(--sans); font-size: 13px; line-height: 1.5;
+      -webkit-font-smoothing: antialiased; overflow-x: hidden;
+    }
+
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px 12px; border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .logo { display: flex; align-items: center; gap: 9px; }
+    .logo-icon { width: 28px; height: 28px; background: var(--accent); border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .logo-icon svg { width: 16px; height: 16px; }
+    .logo-text { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--bright); letter-spacing: 0.05em; }
+    .logo-text span { color: var(--accent); }
+    .btn-icon { width: 28px; height: 28px; background: transparent; border: 1px solid var(--border2); border-radius: 6px; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: border-color 0.15s, color 0.15s; }
+    .btn-icon:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-icon svg { width: 14px; height: 14px; }
+
+    #status-bar { display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: #0C1014; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 10px; letter-spacing: 0.04em; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dim); flex-shrink: 0; transition: background 0.3s; }
+    .status-dot.live { background: #FF3B3B; box-shadow: 0 0 6px #FF3B3B80; animation: pulse 1.5s infinite; }
+    .status-dot.ready { background: var(--success); }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+    #status-text { color: var(--muted); }
+
+    .form { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+    .label-badge { background: var(--border2); color: var(--dim); padding: 1px 5px; border-radius: 3px; font-size: 8px; }
+    input[type="text"], input[type="number"] { width: 100%; padding: 8px 11px; background: var(--surface); border: 1px solid var(--border2); border-radius: 7px; color: var(--bright); font-family: var(--mono); font-size: 12px; outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px #FF4D0020; }
+    input::placeholder { color: var(--dim); }
+
+    /* ── Frame picker button ── */
+    #open-picker-btn {
+      width: 100%; padding: 11px 14px;
+      background: var(--surface); border: 1px solid var(--border2);
+      border-radius: 8px; color: var(--text);
+      font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      gap: 9px; transition: border-color 0.15s, color 0.15s, background 0.15s, box-shadow 0.15s;
+    }
+    #open-picker-btn:hover { border-color: var(--accent); color: var(--accent2); background: #FF4D0008; }
+    #open-picker-btn.active {
+      border-color: var(--accent); color: var(--accent);
+      background: #FF4D0010; box-shadow: 0 0 0 2px #FF4D0020;
+      animation: picker-glow 2s ease-in-out infinite;
+    }
+    @keyframes picker-glow { 0%,100%{box-shadow:0 0 0 2px #FF4D0020} 50%{box-shadow:0 0 0 4px #FF4D0030} }
+    #open-picker-btn svg { flex-shrink: 0; }
+    .picker-btn-hint { font-size: 9px; color: var(--dim); font-family: var(--mono); text-align: center; display: none; }
+    #open-picker-btn.active + .picker-btn-hint { display: block; }
+
+    /* ── Time chips ── */
+    .time-display-row {
+      display: flex; align-items: center; gap: 0;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; overflow: hidden;
+      opacity: 0.45; transition: opacity 0.3s, border-color 0.3s;
+    }
+    .time-display-row.set { opacity: 1; border-color: var(--border2); }
+    .time-chip {
+      flex: 1; padding: 9px 12px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .time-chip:first-child { border-right: 1px solid var(--border); }
+    .chip-label { font-family: var(--mono); font-size: 8px; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; }
+    .chip-time { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--dim); }
+    .chip-time.marked { color: var(--accent); }
+    .time-sep {
+      padding: 0 10px; display: flex; flex-direction: column;
+      align-items: center; gap: 3px; flex-shrink: 0;
+      border-right: 1px solid var(--border);
+    }
+    .time-sep svg { color: var(--dim); }
+    .time-duration { font-family: var(--mono); font-size: 9px; color: var(--muted); white-space: nowrap; }
+
+    /* ── Speed slider ── */
+    .speed-section { display: flex; flex-direction: column; gap: 8px; }
+    .speed-header { display: flex; justify-content: space-between; align-items: center; }
+    .speed-label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    .speed-value { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent); }
+    .speed-value span { font-size: 9px; color: var(--muted); font-weight: 400; margin-left: 2px; }
+    .speed-slider-wrap { position: relative; height: 28px; display: flex; align-items: center; }
+    .speed-track { position: relative; height: 4px; background: var(--border2); border-radius: 2px; width: 100%; }
+    .speed-fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 2px; }
+    input[type="range"] { position: absolute; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; }
+    .speed-thumb { position: absolute; width: 14px; height: 14px; background: var(--accent); border: 2px solid var(--bg); border-radius: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; box-shadow: 0 0 8px #FF4D0040; }
+    .speed-marks { display: flex; justify-content: space-between; padding: 0 2px; }
+    .speed-mark { font-family: var(--mono); font-size: 8px; color: var(--dim); }
+
+    .size-row { display: flex; gap: 8px; }
+    .size-row .field { flex: 1; }
+    .size-hint { font-size: 10px; color: var(--dim); font-family: var(--mono); margin-top: 2px; }
+
+    .wm-preview { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--border2); border-radius: 8px; }
+    .wm-thumb { width: 32px; height: 20px; background: var(--border2); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 7px; color: var(--muted); font-family: var(--mono); overflow: hidden; flex-shrink: 0; }
+    .wm-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; }
+    .wm-info { flex: 1; min-width: 0; }
+    .wm-name { font-size: 11px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wm-meta { font-family: var(--mono); font-size: 9px; color: var(--dim); }
+    .wm-edit { font-family: var(--mono); font-size: 9px; color: var(--accent); text-decoration: none; letter-spacing: 0.05em; padding: 3px 8px; border: 1px solid #FF4D0030; border-radius: 4px; transition: background 0.15s; }
+    .wm-edit:hover { background: #FF4D0015; }
+
+    .divider { height: 1px; background: var(--border); margin: 2px 0; }
+
+    .capture-wrap { padding: 0 16px 16px; }
+    #capture-btn { width: 100%; padding: 12px; background: var(--accent); border: none; border-radius: 9px; color: #fff; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.15s, transform 0.1s, box-shadow 0.15s; box-shadow: 0 4px 20px #FF4D0030; }
+    #capture-btn:hover:not(:disabled) { background: var(--accent2); box-shadow: 0 4px 24px #FF4D0050; }
+    #capture-btn:active:not(:disabled) { transform: scale(0.98); }
+    #capture-btn:disabled { background: var(--border2); color: var(--dim); box-shadow: none; cursor: not-allowed; }
+    #capture-btn svg { width: 15px; height: 15px; }
+
+    #progress-wrap { padding: 0 16px; display: none; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .progress-header { display: flex; justify-content: space-between; }
+    .progress-stage { font-family: var(--mono); font-size: 10px; color: var(--accent); }
+    .progress-pct { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+    .progress-track { height: 3px; background: var(--border2); border-radius: 2px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 2px; transition: width 0.3s ease; }
+    .progress-log { font-family: var(--mono); font-size: 9px; color: var(--dim); height: 12px; overflow: hidden; }
+
+    #toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%) translateY(60px); background: var(--surface); border: 1px solid var(--border2); border-radius: 8px; padding: 8px 14px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.04em; display: flex; align-items: center; gap: 7px; white-space: nowrap; transition: transform 0.25s cubic-bezier(.34,1.56,.64,1), opacity 0.25s; opacity: 0; pointer-events: none; z-index: 100; }
+    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    #toast.success { border-color: #00E5A030; color: var(--success); }
+    #toast.error { border-color: #FF3B3B30; color: #FF6060; }
+    #toast .toast-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+    .footer { padding: 8px 16px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .footer-info { font-family: var(--mono); font-size: 9px; color: var(--dim); }
+    #estimated-size { color: var(--muted); }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 16 16" fill="none"><rect x="1" y="4" width="10" height="8" rx="1.5" fill="white"/><path d="M12 6.5L15 5V11L12 9.5V6.5Z" fill="white"/></svg>
+      </div>
+      <div class="logo-text">STREAM<span>GIF</span></div>
+    </div>
+    <button class="btn-icon" id="open-options" title="Watermark Settings">
+      <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="2.5"/><path d="M7 1v1.5M7 11.5V13M13 7h-1.5M2.5 7H1M11.24 2.76l-1.06 1.06M3.82 10.18l-1.06 1.06M11.24 11.24l-1.06-1.06M3.82 3.82L2.76 2.76"/></svg>
+    </button>
+  </div>
+
+  <div id="status-bar">
+    <div class="status-dot" id="status-dot"></div>
+    <span id="status-text">Detecting stream...</span>
+  </div>
+
+  <div class="form">
+
+    <div class="field">
+      <div class="label">Stream URL <span class="label-badge">OPTIONAL — uses active tab</span></div>
+      <input type="text" id="stream-url" placeholder="https://www.youtube.com/watch?v=..." />
+    </div>
+
+    <!-- Frame picker -->
+    <div class="field">
+      <div class="label">Timing <span class="label-badge">FRAME PICKER</span></div>
+
+      <button id="open-picker-btn">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" width="14" height="14">
+          <rect x="1" y="2.5" width="14" height="11" rx="1.5"/>
+          <line x1="1" y1="8" x2="15" y2="8" stroke-linecap="round"/>
+          <line x1="5.5" y1="2.5" x2="5.5" y2="13.5" stroke-linecap="round"/>
+          <circle cx="5.5" cy="8" r="2" fill="currentColor" stroke="none"/>
+          <circle cx="10.5" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        </svg>
+        Open Frame Picker on Page
+      </button>
+      <div class="picker-btn-hint">Picker is open on the YouTube tab — pick your frames there</div>
+
+      <div class="time-display-row" id="time-display-row">
+        <div class="time-chip">
+          <div class="chip-label">IN — Start</div>
+          <div class="chip-time" id="display-start">Not set</div>
+        </div>
+        <div class="time-sep">
+          <svg viewBox="0 0 16 8" fill="none" stroke="currentColor" stroke-width="1.4" width="16" height="8"><path d="M0 4h13M10 1l3 3-3 3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="time-duration" id="display-duration">—</span>
+        </div>
+        <div class="time-chip" style="align-items:flex-end">
+          <div class="chip-label">OUT — End</div>
+          <div class="chip-time" id="display-end">Not set</div>
+        </div>
+      </div>
+
+      <input type="hidden" id="start-time" />
+      <input type="hidden" id="end-time" />
+    </div>
+
+    <!-- Speed -->
+    <div class="speed-section">
+      <div class="speed-header">
+        <span class="speed-label">Speed Multiplier</span>
+        <span class="speed-value" id="speed-display">10<span>×</span></span>
+      </div>
+      <div class="speed-slider-wrap">
+        <div class="speed-track">
+          <div class="speed-fill" id="speed-fill" style="width:4.5%"></div>
+        </div>
+        <div class="speed-thumb" id="speed-thumb" style="left:4.5%"></div>
+        <input type="range" id="speed-slider" min="1" max="200" value="10" step="1" />
+      </div>
+      <div class="speed-marks">
+        <span class="speed-mark">1×</span>
+        <span class="speed-mark">50×</span>
+        <span class="speed-mark">100×</span>
+        <span class="speed-mark">200×</span>
+      </div>
+    </div>
+
+    <!-- Output -->
+    <div class="size-row">
+      <div class="field">
+        <div class="label">Output Width <span class="label-badge">PX</span></div>
+        <input type="number" id="output-width" value="480" min="160" max="1280" step="40"/>
+        <div class="size-hint">Height auto-calculated</div>
+      </div>
+      <div class="field">
+        <div class="label">FPS <span class="label-badge">OUTPUT</span></div>
+        <input type="number" id="output-fps" value="15" min="8" max="30" step="1"/>
+        <div class="size-hint">Frames per second</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div>
+      <div class="label" style="margin-bottom:6px">Watermark</div>
+      <div class="wm-preview">
+        <div class="wm-thumb" id="wm-thumb">NONE</div>
+        <div class="wm-info">
+          <div class="wm-name" id="wm-name">No watermark configured</div>
+          <div class="wm-meta" id="wm-meta">Click settings to add one</div>
+        </div>
+        <a href="#" class="wm-edit" id="wm-edit-link">EDIT →</a>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="progress-wrap">
+    <div class="progress-header">
+      <span class="progress-stage" id="progress-stage">CAPTURING FRAMES</span>
+      <span class="progress-pct" id="progress-pct">0%</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="progress-log" id="progress-log">Initializing...</div>
+  </div>
+
+  <div class="capture-wrap">
+    <button id="capture-btn">
+      <svg viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1" y="3" width="9" height="9" rx="1.5"/><path d="M11 5.5L14 4V11L11 9.5V5.5Z"/><path d="M4 7h4M6 5v4" stroke-width="1.5"/></svg>
+      CAPTURE GIF
+    </button>
+  </div>
+
+  <div class="footer">
+    <span class="footer-info">~<span id="estimated-size">—</span> · <span id="estimated-frames">—</span> frames</span>
+    <span class="footer-info" id="tab-domain">youtube.com</span>
+  </div>
+
+  <div id="toast"><div class="toast-dot"></div><span id="toast-msg"></span></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
